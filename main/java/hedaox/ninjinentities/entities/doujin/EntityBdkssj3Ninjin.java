@@ -51,8 +51,6 @@ public class EntityBdkssj3Ninjin extends EntityDBCNinjin {
                             } else {
                                 ++serverTickx;
                             }
-                        } else {
-                            this.setDead();
                         }
                     }
                 }

@@ -254,6 +254,14 @@ public class ModelDAIMAGokuSsj4 extends ModelBase {
 	private final ModelRenderer hair65;
 	private final ModelRenderer hair66;
 	private final ModelRenderer bipedBody;
+	private final ModelRenderer bipedRightArm;
+	private final ModelRenderer RArm3;
+	private final ModelRenderer RArm1;
+	private final ModelRenderer RArm4;
+	private final ModelRenderer bipedLeftArm;
+	private final ModelRenderer LArm3;
+	private final ModelRenderer LArm1;
+	private final ModelRenderer LArm4;
 	private final ModelRenderer bipedRightLeg;
 	private final ModelRenderer bipedLeftLeg;
 	private final ModelRenderer FroB;
@@ -263,14 +271,6 @@ public class ModelDAIMAGokuSsj4 extends ModelBase {
 	private final ModelRenderer ftailS4;
 	private final ModelRenderer ftailS5;
 	private final ModelRenderer ftailS6;
-	private final ModelRenderer bipedRightArm;
-	private final ModelRenderer bipedRightArm3;
-	private final ModelRenderer bipedRightArm1;
-	private final ModelRenderer bipedRightArm4;
-	private final ModelRenderer bipedLeftArm;
-	private final ModelRenderer bipedLeftArm3;
-	private final ModelRenderer bipedLeftArm1;
-	private final ModelRenderer bipedLeftArm4;
     private float scale = 1.0F;
 
 	public ModelDAIMAGokuSsj4(float _scale) {
@@ -1166,25 +1166,25 @@ public class ModelDAIMAGokuSsj4 extends ModelBase {
 		cube_r131.cubeList.add(new ModelBox(cube_r131, 34, 2, -2.1F, 0.2F, -1.5F, 2, 2, 2, -0.1F));
 
 		Hair39 = new ModelRenderer(this);
-		Hair39.setRotationPoint(-0.6964F, -4.0606F, -0.703F);
+		Hair39.setRotationPoint(-0.6964F, -0.2606F, 1.497F);
 		SSJ4.addChild(Hair39);
-		setRotationAngle(Hair39, -0.8526F, -0.0679F, 0.2424F);
+		setRotationAngle(Hair39, -0.5476F, 0.1866F, 0.0892F);
 
 
 		cube_r132 = new ModelRenderer(this);
-		cube_r132.setRotationPoint(-0.7963F, 0.0437F, -1.3942F);
+		cube_r132.setRotationPoint(-1.8556F, -0.7775F, -5.5755F);
 		Hair39.addChild(cube_r132);
 		setRotationAngle(cube_r132, 2.1493F, 0.5562F, 0.2819F);
 		cube_r132.cubeList.add(new ModelBox(cube_r132, 33, 1, -1.0F, -2.0092F, -0.8026F, 2, 3, 2, -0.1F));
 
 		cube_r133 = new ModelRenderer(this);
-		cube_r133.setRotationPoint(1.1121F, -1.5477F, 0.75F);
+		cube_r133.setRotationPoint(0.0528F, -2.3689F, -3.4313F);
 		Hair39.addChild(cube_r133);
 		setRotationAngle(cube_r133, 1.6427F, 0.5478F, 0.3134F);
 		cube_r133.cubeList.add(new ModelBox(cube_r133, 33, 1, -1.0913F, -2.6178F, -2.3468F, 2, 3, 2, -0.1F));
 
 		cube_r134 = new ModelRenderer(this);
-		cube_r134.setRotationPoint(1.1208F, 1.0345F, 2.3032F);
+		cube_r134.setRotationPoint(0.0615F, 0.2133F, -1.8781F);
 		Hair39.addChild(cube_r134);
 		setRotationAngle(cube_r134, 0.9216F, 0.5621F, 0.3511F);
 		cube_r134.cubeList.add(new ModelBox(cube_r134, 32, 0, -1.1F, -2.3F, -0.8F, 2, 3, 2, -0.1F));
@@ -1736,95 +1736,98 @@ public class ModelDAIMAGokuSsj4 extends ModelBase {
 		hair66.cubeList.add(new ModelBox(hair66, 43, 2, -1.7418F, -4.7443F, 1.1272F, 2, 7, 2, -0.1F));
 
 		bipedBody = new ModelRenderer(this);
-		bipedBody.setRotationPoint(0.2F, 5.4F, -0.2F);
-		bipedBody.cubeList.add(new ModelBox(bipedBody, 16, 16, -4.2F, -5.4F, -1.8F, 8, 12, 4, 0.0F));
+		bipedBody.setRotationPoint(0.0F, 5.4F, 0.0F);
+		bipedBody.cubeList.add(new ModelBox(bipedBody, 16, 16, -4.0F, -5.4F, -2.0F, 8, 12, 4, 0.0F));
+
+		bipedRightArm = new ModelRenderer(this);
+		bipedRightArm.setRotationPoint(-4.3F, -3.0F, 0.5F);
+		bipedBody.addChild(bipedRightArm);
+		bipedRightArm.cubeList.add(new ModelBox(bipedRightArm, 40, 16, -4.5F, 1.9F, -3.0F, 5, 3, 5, -0.3F));
+
+		RArm3 = new ModelRenderer(this);
+		RArm3.setRotationPoint(-3.8F, -0.3F, 1.0F);
+		bipedRightArm.addChild(RArm3);
+		RArm3.cubeList.add(new ModelBox(RArm3, 40, 40, -0.2F, 4.8F, -3.5F, 4, 2, 4, 0.0F));
+
+		RArm1 = new ModelRenderer(this);
+		RArm1.setRotationPoint(-3.8F, -0.3F, 1.0F);
+		bipedRightArm.addChild(RArm1);
+		RArm1.cubeList.add(new ModelBox(RArm1, 7, 40, -1.2F, -2.8F, -4.5F, 6, 6, 6, -0.65F));
+
+		RArm4 = new ModelRenderer(this);
+		RArm4.setRotationPoint(-3.8F, -0.3F, 1.0F);
+		bipedRightArm.addChild(RArm4);
+		RArm4.cubeList.add(new ModelBox(RArm4, 70, 40, -0.7F, 6.1F, -4.0F, 5, 6, 5, -0.45F));
+
+		bipedLeftArm = new ModelRenderer(this);
+		bipedLeftArm.setRotationPoint(4.3F, -3.0F, 0.5F);
+        bipedLeftArm.mirror = true;
+		bipedBody.addChild(bipedLeftArm);
+		bipedLeftArm.cubeList.add(new ModelBox(bipedLeftArm, 40, 16, -0.5F, 1.9F, -3.0F, 5, 3, 5, -0.3F));
+
+		LArm3 = new ModelRenderer(this);
+		LArm3.setRotationPoint(0.2F, -0.3F, 1.0F);
+		bipedLeftArm.addChild(LArm3);
+        bipedLeftArm.mirror = true;
+		LArm3.cubeList.add(new ModelBox(LArm3, 40, 40, -0.2F, 4.8F, -3.5F, 4, 2, 4, 0.0F));
+
+		LArm1 = new ModelRenderer(this);
+		LArm1.setRotationPoint(0.2F, -0.3F, 1.0F);
+        LArm1.mirror = true;
+		bipedLeftArm.addChild(LArm1);
+		LArm1.cubeList.add(new ModelBox(LArm1, 7, 40, -1.2F, -2.8F, -4.5F, 6, 6, 6, -0.65F));
+
+		LArm4 = new ModelRenderer(this);
+		LArm4.setRotationPoint(0.2F, -0.3F, 1.0F);
+        LArm4.mirror = true;
+		bipedLeftArm.addChild(LArm4);
+		LArm4.cubeList.add(new ModelBox(LArm4, 70, 40, -0.7F, 6.1F, -4.0F, 5, 6, 5, -0.45F));
 
 		bipedRightLeg = new ModelRenderer(this);
-		bipedRightLeg.setRotationPoint(-2.2F, 6.6F, 0.2F);
+		bipedRightLeg.setRotationPoint(-2.0F, 6.6F, 0.0F);
 		bipedBody.addChild(bipedRightLeg);
 		bipedRightLeg.cubeList.add(new ModelBox(bipedRightLeg, 0, 16, -2.0F, 0.0F, -2.0F, 4, 12, 4, 0.0F));
 
 		bipedLeftLeg = new ModelRenderer(this);
-		bipedLeftLeg.setRotationPoint(-2.2F, 6.6F, 0.2F);
+		bipedLeftLeg.setRotationPoint(-2.0F, 6.6F, 0.0F);
         bipedLeftLeg.mirror = true;
 		bipedBody.addChild(bipedLeftLeg);
 		bipedLeftLeg.cubeList.add(new ModelBox(bipedLeftLeg, 0, 16, 2.0F, 0.0F, -2.0F, 4, 12, 4, 0.0F));
 
 		FroB = new ModelRenderer(this);
-		FroB.setRotationPoint(0.0F, 10.0F, 2.0F);
+		FroB.setRotationPoint(0.0F, 4.6F, 1.5F);
+		bipedBody.addChild(FroB);
 
 
 		ftailS1 = new ModelRenderer(this);
 		ftailS1.setRotationPoint(0.0F, 0.0F, 0.0F);
 		FroB.addChild(ftailS1);
-		ftailS1.cubeList.add(new ModelBox(ftailS1, 94, 7, -1.5F, -2.0F, 0.0F, 3, 4, 6, 0.0F));
+		ftailS1.cubeList.add(new ModelBox(ftailS1, 94, 7, -1.5F, -2.0F, 0.0F, 3, 3, 6, 0.0F));
 
 		ftailS2 = new ModelRenderer(this);
 		ftailS2.setRotationPoint(0.0F, 0.0F, 5.0F);
 		ftailS1.addChild(ftailS2);
-		ftailS2.cubeList.add(new ModelBox(ftailS2, 94, 7, -1.5F, -2.0F, 0.0F, 3, 4, 6, 0.0F));
+		ftailS2.cubeList.add(new ModelBox(ftailS2, 94, 7, -1.5F, -2.0F, 0.0F, 3, 3, 6, 0.0F));
 
 		ftailS3 = new ModelRenderer(this);
 		ftailS3.setRotationPoint(0.0F, 0.0F, 5.0F);
 		ftailS2.addChild(ftailS3);
-		ftailS3.cubeList.add(new ModelBox(ftailS3, 94, 7, -1.5F, -2.0F, 0.0F, 3, 4, 6, 0.0F));
+		ftailS3.cubeList.add(new ModelBox(ftailS3, 94, 7, -1.5F, -2.0F, 0.0F, 3, 3, 6, 0.0F));
 
 		ftailS4 = new ModelRenderer(this);
 		ftailS4.setRotationPoint(0.0F, 0.0F, 5.0F);
 		ftailS3.addChild(ftailS4);
-		ftailS4.cubeList.add(new ModelBox(ftailS4, 94, 7, -1.5F, -2.0F, 0.0F, 3, 4, 6, 0.0F));
+		ftailS4.cubeList.add(new ModelBox(ftailS4, 94, 7, -1.5F, -2.0F, 0.0F, 3, 3, 6, 0.0F));
 
 		ftailS5 = new ModelRenderer(this);
 		ftailS5.setRotationPoint(0.0F, 0.0F, 5.0F);
 		ftailS4.addChild(ftailS5);
-		ftailS5.cubeList.add(new ModelBox(ftailS5, 94, 7, -1.5F, -2.0F, 0.0F, 3, 4, 6, 0.0F));
+		ftailS5.cubeList.add(new ModelBox(ftailS5, 94, 7, -1.5F, -2.0F, 0.0F, 3, 3, 6, 0.0F));
 
 		ftailS6 = new ModelRenderer(this);
 		ftailS6.setRotationPoint(0.0F, 0.0F, 5.0F);
 		ftailS5.addChild(ftailS6);
-		ftailS6.cubeList.add(new ModelBox(ftailS6, 94, 7, -1.5F, -2.0F, 0.0F, 3, 4, 6, 0.0F));
-
-		bipedRightArm = new ModelRenderer(this);
-		bipedRightArm.setRotationPoint(-8.3F, 2.4F, 0.5F);
-		bipedRightArm.cubeList.add(new ModelBox(bipedRightArm, 40, 16, -0.5F, 1.9F, -3.0F, 5, 3, 5, -0.3F));
-
-		bipedRightArm3 = new ModelRenderer(this);
-		bipedRightArm3.setRotationPoint(0.2F, -0.3F, 1.0F);
-		bipedRightArm.addChild(bipedRightArm3);
-		bipedRightArm3.cubeList.add(new ModelBox(bipedRightArm3, 40, 40, -0.2F, 4.8F, -3.5F, 4, 2, 4, 0.0F));
-
-		bipedRightArm1 = new ModelRenderer(this);
-		bipedRightArm1.setRotationPoint(0.2F, -0.3F, 1.0F);
-		bipedRightArm.addChild(bipedRightArm1);
-		bipedRightArm1.cubeList.add(new ModelBox(bipedRightArm1, 7, 40, -1.2F, -2.8F, -4.5F, 6, 6, 6, -0.65F));
-
-		bipedRightArm4 = new ModelRenderer(this);
-		bipedRightArm4.setRotationPoint(0.2F, -0.3F, 1.0F);
-		bipedRightArm.addChild(bipedRightArm4);
-		bipedRightArm4.cubeList.add(new ModelBox(bipedRightArm4, 70, 40, -0.7F, 6.1F, -4.0F, 5, 6, 5, -0.45F));
-
-		bipedLeftArm = new ModelRenderer(this);
-		bipedLeftArm.setRotationPoint(4.3F, 2.4F, 0.5F);
-        bipedLeftArm.mirror = true;
-		bipedLeftArm.cubeList.add(new ModelBox(bipedLeftArm, 40, 16, -0.5F, 1.9F, -3.0F, 5, 3, 5, -0.3F));
-
-		bipedLeftArm3 = new ModelRenderer(this);
-		bipedLeftArm3.setRotationPoint(0.2F, -0.3F, 1.0F);
-        bipedLeftArm3.mirror = true;
-		bipedLeftArm.addChild(bipedLeftArm3);
-		bipedLeftArm3.cubeList.add(new ModelBox(bipedLeftArm3, 40, 40, -0.2F, 4.8F, -3.5F, 4, 2, 4, 0.0F));
-
-		bipedLeftArm1 = new ModelRenderer(this);
-		bipedLeftArm1.setRotationPoint(0.2F, -0.3F, 1.0F);
-        bipedLeftArm1.mirror = true;
-		bipedLeftArm.addChild(bipedLeftArm1);
-		bipedLeftArm1.cubeList.add(new ModelBox(bipedLeftArm1, 7, 40, -1.2F, -2.8F, -4.5F, 6, 6, 6, -0.65F));
-
-		bipedLeftArm4 = new ModelRenderer(this);
-		bipedLeftArm4.setRotationPoint(0.2F, -0.3F, 1.0F);
-        bipedLeftArm4.mirror = true;
-		bipedLeftArm.addChild(bipedLeftArm4);
-		bipedLeftArm4.cubeList.add(new ModelBox(bipedLeftArm4, 70, 40, -0.7F, 6.1F, -4.0F, 5, 6, 5, -0.45F));
+		ftailS6.cubeList.add(new ModelBox(ftailS6, 94, 7, -1.5F, -2.0F, 0.0F, 3, 3, 6, 0.0F));
 	}
 
     @Override
@@ -1833,65 +1836,16 @@ public class ModelDAIMAGokuSsj4 extends ModelBase {
         this.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netbipedHeadYaw, headPitch, scaleFactor, entity);
         GL11.glPushMatrix();
         GL11.glScalef(scale, scale, scale);
-        GL11.glTranslatef(0.0F, (float) (-1.04F+(5.5F/(1.0F+Math.pow(scale/0.45F,1.88F)))), 0.0F);
+        GL11.glTranslatef(0.0F, (float) (-1.0399999618530273 + 5.5 / (1.0 + Math.pow(scale / 0.45F, 1.8799999952316284))), 0.0F);
         // 渲染带动画的部件
         bipedHead.render(scaleFactor);
+        FroB.showModel = false;
         bipedBody.render(scaleFactor);
-        bipedRightArm.render(scaleFactor);
-        bipedLeftArm.render(scaleFactor);
-        renderHairs(0.0625F, "FR", ageInTicks);
+        FroB.showModel = true;
+        bipedBody.postRender(scaleFactor);
+        GL11.glScalef(0.75F, 0.75F, 0.75F);
+        FroB.render(scaleFactor);
         GL11.glPopMatrix();
-    }
-    private void transRot(float f5, ModelRenderer m)
-    {
-        GL11.glTranslatef(m.rotationPointX * f5, m.rotationPointY * f5, m.rotationPointZ * f5);
-        if (m.rotateAngleZ != 0.0F) {
-            GL11.glRotatef(m.rotateAngleZ * 57.295776F, 0.0F, 0.0F, 1.0F);
-        }
-        if (m.rotateAngleY != 0.0F) {
-            GL11.glRotatef(m.rotateAngleY * 57.295776F, 0.0F, 1.0F, 0.0F);
-        }
-        if (m.rotateAngleX != 0.0F) {
-            GL11.glRotatef(m.rotateAngleX * 57.295776F, 1.0F, 0.0F, 0.0F);
-        }
-    }
-    public String renderHairs(float par1, String hair, float par3)
-    {
-        if (hair.equals("FR"))
-        {
-            GL11.glPushMatrix();
-            transRot(par1, bipedBody);
-            GL11.glScalef(1.0F, 0.35F, 1.0F);
-            FroB.render(par1);
-            GL11.glScaled(0.1D, 0.1D, 0.1D);
-            float r = MathHelper.sin(par3 * 0.02F) * 0.1F;
-            float r2 = MathHelper.cos(par3 * 0.02F) * 0.1F;
-            float r3 = MathHelper.cos(par3 * 0.14F) * 0.1F;
-            ftailS1.rotateAngleY = 0.2F;
-            ftailS1.rotateAngleY += MathHelper.cos(par3 * 0.09F) * 0.2F - 0.2F + r;
-            ftailS1.rotateAngleX = -0.3F;
-            ftailS2.rotateAngleY = 0.2F;
-            ftailS2.rotateAngleY += MathHelper.cos(par3 * 0.09F) * 0.2F - 0.2F + r2 + r3;
-            ftailS2.rotateAngleX = 0.4F;
-            ftailS3.rotateAngleY = 0.1F;
-            ftailS3.rotateAngleY += MathHelper.cos(par3 * 0.09F) * 0.1F - 0.1F + r + r3;
-            ftailS3.rotateAngleX = 0.6F;
-            ftailS3.rotateAngleX += MathHelper.sin(par3 * 0.09F) * 0.4F + 0.3F;
-            ftailS4.rotateAngleY = 0.1F;
-            ftailS4.rotateAngleY += MathHelper.cos(par3 * 0.09F) * 0.4F - 0.1F + r2;
-            ftailS4.rotateAngleX = 0.3F;
-            ftailS4.rotateAngleX += MathHelper.sin(par3 * 0.09F) * 0.1F - 0.2F;
-            ftailS5.rotateAngleY = 0.2F;
-            ftailS5.rotateAngleY += MathHelper.cos(par3 * 0.09F) * 0.4F - 0.2F + r + r3;
-            ftailS5.rotateAngleX = -0.2F;
-            ftailS5.rotateAngleX += MathHelper.sin(par3 * 0.09F) * 0.1F - 0.3F;
-            ftailS6.rotateAngleY = 0.2F;
-            ftailS6.rotateAngleY += MathHelper.cos(par3 * 0.09F) * 0.4F - 0.2F + r2 + r3;
-            ftailS6.rotateAngleX = -0.4F;
-            ftailS6.rotateAngleX += MathHelper.sin(par3 * 0.09F) * 0.4F - 0.4F;
-            GL11.glPopMatrix();
-        }
-        return "";
     }
     public void setRotationAngle(ModelRenderer modelRenderer, float x, float y, float z) {
         modelRenderer.rotateAngleX = x;
@@ -1927,5 +1881,33 @@ public class ModelDAIMAGokuSsj4 extends ModelBase {
         this.bipedRightArm.rotateAngleX -= (sinCurve * 1.2F + headOffset);
         this.bipedRightArm.rotateAngleY += this.bipedBody.rotateAngleY * 2.0F;
         this.bipedRightArm.rotateAngleZ = MathHelper.sin(animProgress * 2.1415927F) * -0.4F;
+
+        // Tail animation
+        float r = MathHelper.sin(ageInTicks * 0.02F) * 0.1F;
+        float r2 = MathHelper.cos(ageInTicks * 0.02F) * 0.1F;
+        float r3 = MathHelper.cos(ageInTicks * 0.14F) * 0.1F;
+        ftailS1.rotateAngleY = 0.2F;
+        ftailS1.rotateAngleY += MathHelper.cos(ageInTicks * 0.09F) * 0.2F - 0.2F + r;
+        ftailS1.rotateAngleX = -0.3F;
+        ftailS2.rotateAngleY = 0.2F;
+        ftailS2.rotateAngleY += MathHelper.cos(ageInTicks * 0.09F) * 0.2F - 0.2F + r2 + r3;
+        ftailS2.rotateAngleX = 0.4F;
+        ftailS3.rotateAngleY = 0.1F;
+        ftailS3.rotateAngleY += MathHelper.cos(ageInTicks * 0.09F) * 0.1F - 0.1F + r + r3;
+        ftailS3.rotateAngleX = 0.6F;
+        ftailS3.rotateAngleX += MathHelper.sin(ageInTicks * 0.09F) * 0.4F + 0.3F;
+        ftailS4.rotateAngleY = 0.1F;
+        ftailS4.rotateAngleY += MathHelper.cos(ageInTicks * 0.09F) * 0.4F - 0.1F + r2;
+        ftailS4.rotateAngleX = 0.3F;
+        ftailS4.rotateAngleX += MathHelper.sin(ageInTicks * 0.09F) * 0.1F - 0.2F;
+        ftailS5.rotateAngleY = 0.2F;
+        ftailS5.rotateAngleY += MathHelper.cos(ageInTicks * 0.09F) * 0.4F - 0.2F + r + r3;
+        ftailS5.rotateAngleX = -0.2F;
+        ftailS5.rotateAngleX += MathHelper.sin(ageInTicks * 0.09F) * 0.1F - 0.3F;
+        ftailS6.rotateAngleY = 0.2F;
+        ftailS6.rotateAngleY += MathHelper.cos(ageInTicks * 0.09F) * 0.4F - 0.2F + r2 + r3;
+        ftailS6.rotateAngleX = -0.4F;
+        ftailS6.rotateAngleX += MathHelper.sin(ageInTicks * 0.09F) * 0.4F - 0.4F;
     }
 }
+

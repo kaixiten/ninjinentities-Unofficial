@@ -429,14 +429,16 @@ public class ModelBrolySSJ3 extends ModelBase {
         bipedBody2.addChild(bipedBody3);
         bipedBody3.cubeList.add(new ModelBox(bipedBody3, 0, 48, -6.5F, 4.0F, -3.1F, 13, 5, 7, 0.0F));
 
-        Cloth = new ModelRenderer(this);
-        Cloth.setRotationPoint(0.0F, 15.5F, 0.8F);
-        bipedBody3.addChild(Cloth);
-        Cloth.cubeList.add(new ModelBox(Cloth, 90, 46, -6.6F, -7.0F, 0.2F, 13, 10, 4, 0.0F));
+		Cloth = new ModelRenderer(this);
+		Cloth.setRotationPoint(0.0F, 15.3F, 0.8F);
+		bipedBody3.addChild(Cloth);
+		setRotationAngle(Cloth, 0.1571F, 0.0F, 0.0F);
+		Cloth.cubeList.add(new ModelBox(Cloth, 90, 46, -6.6F, -7.0F, 0.2F, 13, 10, 4, 0.0F));
 
-        bipedRightArm = new ModelRenderer(this);
-        bipedRightArm.setRotationPoint(-7.4F, -5.5F, 0.3F);
-        bipedRightArm.cubeList.add(new ModelBox(bipedRightArm, 66, 25, -6.0F, -3.0F, -3.5F, 7, 5, 7, -0.1F));
+		bipedRightArm = new ModelRenderer(this);
+		bipedRightArm.setRotationPoint(-7.4F, 2.5F, 0.3F);
+		bipedBody.addChild(bipedRightArm);
+		bipedRightArm.cubeList.add(new ModelBox(bipedRightArm, 66, 25, -6.0F, -3.0F, -3.5F, 7, 5, 7, -0.1F));
 
         ArmR2 = new ModelRenderer(this);
         ArmR2.setRotationPoint(5.7F, 7.5F, -0.3F);
@@ -455,10 +457,11 @@ public class ModelBrolySSJ3 extends ModelBase {
         setRotationAngle(ArmR3_r1, 0.0436F, 0.0F, 0.0F);
         ArmR3_r1.cubeList.add(new ModelBox(ArmR3_r1, 67, 50, -3.0F, -4.7F, -3.3F, 6, 8, 5, 0.0F));
 
-        bipedLeftArm = new ModelRenderer(this);
-        bipedLeftArm.setRotationPoint(7.4F, -5.5F, 0.3F);
+		bipedLeftArm = new ModelRenderer(this);
+		bipedLeftArm.setRotationPoint(7.4F, 2.5F, 0.3F);
         bipedLeftArm.mirror = true;
-        bipedLeftArm.cubeList.add(new ModelBox(bipedLeftArm, 66, 25, -1.0F, -3.0F, -3.5F, 7, 5, 7, -0.1F));
+		bipedBody.addChild(bipedLeftArm);
+		bipedLeftArm.cubeList.add(new ModelBox(bipedLeftArm, 66, 25, -1.0F, -3.0F, -3.5F, 7, 5, 7, -0.1F));
 
         ArmL2 = new ModelRenderer(this);
         ArmL2.setRotationPoint(-5.7F, 7.5F, -0.3F);
@@ -469,19 +472,21 @@ public class ModelBrolySSJ3 extends ModelBase {
         ArmL3 = new ModelRenderer(this);
         ArmL3.setRotationPoint(-1.3F, 2.2F, -0.8F);
         ArmL2.addChild(ArmL3);
-        ArmL2.mirror = true;
+        ArmL3.mirror = true;
         setRotationAngle(ArmL3, -0.182F, 0.0F, 0.0F);
         ArmL3.cubeList.add(new ModelBox(ArmL3, 67, 50, 6.4F, -3.7F, -2.5F, 6, 8, 5, 0.0F));
 
-        bipedRightLeg = new ModelRenderer(this);
-        bipedRightLeg.setRotationPoint(-3.0F, 9.0F, 0.0F);
-        bipedRightLeg.cubeList.add(new ModelBox(bipedRightLeg, 41, 42, -3.0F, 0.0F, -3.0F, 6, 15, 6, 0.0F));
+		bipedRightLeg = new ModelRenderer(this);
+		bipedRightLeg.setRotationPoint(-3.0F, 17.0F, 0.0F);
+		bipedBody.addChild(bipedRightLeg);
+		bipedRightLeg.cubeList.add(new ModelBox(bipedRightLeg, 41, 42, -3.0F, 0.0F, -3.0F, 6, 15, 6, 0.0F));
 
-        bipedLeftLeg = new ModelRenderer(this);
-        bipedLeftLeg.setRotationPoint(3.0F, 9.0F, 0.0F);
+		bipedLeftLeg = new ModelRenderer(this);
+		bipedLeftLeg.setRotationPoint(3.0F, 17.0F, 0.0F);
+		bipedBody.addChild(bipedLeftLeg);
         bipedLeftLeg.mirror = true;
-        bipedLeftLeg.cubeList.add(new ModelBox(bipedLeftLeg, 41, 42, -3.0F, 0.0F, -3.0F, 6, 15, 6, 0.0F));
-    }
+		bipedLeftLeg.cubeList.add(new ModelBox(bipedLeftLeg, 41, 42, -3.0F, 0.0F, -3.0F, 6, 15, 6, 0.0F));
+	}
 
     @Override
     public void render(Entity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netbipedHeadYaw, float headPitch, float scaleFactor) {
@@ -494,10 +499,6 @@ public class ModelBrolySSJ3 extends ModelBase {
         // 渲染带动画的部件
         bipedHead.render(scaleFactor);
         bipedBody.render(scaleFactor);
-        bipedRightLeg.render(scaleFactor);
-        bipedLeftLeg.render(scaleFactor);
-        bipedLeftArm.render(scaleFactor);
-        bipedRightArm.render(scaleFactor);
         GL11.glPopMatrix();
     }
     public void setRotationAngle(ModelRenderer modelRenderer, float x, float y, float z) {

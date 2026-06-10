@@ -34,15 +34,15 @@ public class EntityGokuSuperSsj extends EntityDBCNinjin {
 	protected void dropFewItems(boolean par1, int par2) {
 		int var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {
-			dropItem(ItemsDBC.ItemsOutfit1[35], 1);
+			if (35 < ItemsDBC.ItemsOutfit1.length) dropItem(ItemsDBC.ItemsOutfit1[35], 1);
 		}
 		var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {
-			dropItem(ItemsDBC.ItemsOutfit2[35], 1);
+			if (35 < ItemsDBC.ItemsOutfit2.length) dropItem(ItemsDBC.ItemsOutfit2[35], 1);
 		}
 		var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {
-			dropItem(ItemsDBC.ItemsOutfit3[35], 1);
+			if (35 < ItemsDBC.ItemsOutfit3.length) dropItem(ItemsDBC.ItemsOutfit3[35], 1);
 		}
 	}
 }

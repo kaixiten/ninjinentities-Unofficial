@@ -34,7 +34,7 @@ public class EntityGokuKid1 extends EntityDBCNinjin {
 	protected void dropFewItems(boolean par1, int par2) {
 		int var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {
-			dropItem(ItemsDBC.ItemsOutfit1[34], 1);
+			if (34 < ItemsDBC.ItemsOutfit1.length) dropItem(ItemsDBC.ItemsOutfit1[34], 1);
 		}
 		var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {

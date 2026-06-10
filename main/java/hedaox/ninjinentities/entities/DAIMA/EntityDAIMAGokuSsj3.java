@@ -55,8 +55,6 @@ public class EntityDAIMAGokuSsj3 extends EntityDBCNinjin {
                             } else {
                                 ++serverTickx;
                             }
-                        } else {
-                            this.setDead();
                         }
                     }
                 }

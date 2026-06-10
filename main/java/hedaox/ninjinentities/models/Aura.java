@@ -134,10 +134,9 @@ public class Aura extends RenderDBC {
         s += s2;
         boolean cl3b = (cl3 > 0);
         GL11.glRotatef(180.0F, 0.0F, 0.0F, 1.0F);
-        final String RESOURCE_DOMAIN = "jinryuudragonbc";
-        ResourceLocation txx = new ResourceLocation("jinryuudragonbc:aura.png");
-        ResourceLocation txx3 = new ResourceLocation( RESOURCE_DOMAIN, texl3 + ".png");
-        ResourceLocation txx2 = new ResourceLocation( RESOURCE_DOMAIN, texl2 + ".png");
+        ResourceLocation txx = makeTextureLocation(tex);
+        ResourceLocation txx3 = makeTextureLocation(texl3);
+        ResourceLocation txx2 = makeTextureLocation(texl2);
         GL11.glEnable(3042);
         float f4 = 0.5F;
         GL11.glColor4f(f4, f4, f4, 1.0F);
@@ -365,6 +364,16 @@ public class Aura extends RenderDBC {
             GL11.glEnable(3553);
             GL11.glPopMatrix();
         }
+    }
+
+    private static ResourceLocation makeTextureLocation(String tex) {
+        if (tex == null || tex.isEmpty()) {
+            return new ResourceLocation("jinryuudragonbc", "aura.png");
+        }
+        if (tex.contains(":")) {
+            return new ResourceLocation(tex);
+        }
+        return new ResourceLocation("jinryuudragonbc", tex + ".png");
     }
 
     public static void glColor4f(int c, float a) {

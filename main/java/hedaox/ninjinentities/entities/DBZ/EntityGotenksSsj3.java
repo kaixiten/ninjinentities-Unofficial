@@ -50,8 +50,6 @@ public class EntityGotenksSsj3 extends EntityDBCNinjin {
                             } else {
                                 ++serverTickx;
                             }
-                        } else {
-                            this.setDead();
                         }
                     }
                 }
@@ -75,15 +73,15 @@ public class EntityGotenksSsj3 extends EntityDBCNinjin {
 	protected void dropFewItems(boolean par1, int par2) {
 		int var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {
-			dropItem(ItemsDBC.ItemsOutfit1[17], 1);
+			if (17 < ItemsDBC.ItemsOutfit1.length) dropItem(ItemsDBC.ItemsOutfit1[17], 1);
 		}
 		var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {
-			dropItem(ItemsDBC.ItemsOutfit2[17], 1);
+			if (17 < ItemsDBC.ItemsOutfit2.length) dropItem(ItemsDBC.ItemsOutfit2[17], 1);
 		}
 		var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {
-			dropItem(ItemsDBC.ItemsOutfit3[17], 1);
+			if (17 < ItemsDBC.ItemsOutfit3.length) dropItem(ItemsDBC.ItemsOutfit3[17], 1);
 		}
 	}
 }

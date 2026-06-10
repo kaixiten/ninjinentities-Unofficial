@@ -34,15 +34,15 @@ public class EntityYamcha1 extends EntityDBCNinjin {
 	protected void dropFewItems(boolean par1, int par2) {
 		int var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {
-			dropItem(ItemsDBC.ItemsOutfit1[29], 1);
+			if (29 < ItemsDBC.ItemsOutfit1.length) dropItem(ItemsDBC.ItemsOutfit1[29], 1);
 		}
 		var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {
-			dropItem(ItemsDBC.ItemsOutfit2[29], 1);
+			if (29 < ItemsDBC.ItemsOutfit2.length) dropItem(ItemsDBC.ItemsOutfit2[29], 1);
 		}
 		var3 = this.rand.nextInt(2 + par2);
 		for (int var4 = 0; var4 < var3; var4++) {
-			dropItem(ItemsDBC.ItemsOutfit3[29], 1);
+			if (29 < ItemsDBC.ItemsOutfit3.length) dropItem(ItemsDBC.ItemsOutfit3[29], 1);
 		}
 	}
 }

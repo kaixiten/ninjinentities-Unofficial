@@ -1,8 +1,9 @@
 package hedaox.ninjinentities.lib;
 
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
+
+import java.util.List;
 
 public class Util {
     public static Minecraft mc = Minecraft.getMinecraft();

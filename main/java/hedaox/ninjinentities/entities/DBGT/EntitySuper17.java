@@ -114,18 +114,6 @@ public class EntitySuper17 extends EntityDBCNinjin {
         }
     }
 
-    // 添加安全的攻击伤害获取方法
-    public double getSafeAttackDamage() {
-        double attackDamage = getEntityAttribute(SharedMonsterAttributes.attackDamage).getBaseValue();
-        if (attackDamage <= 0) {
-            // 如果攻击伤害无效，返回默认值并修复实体数据
-            attackDamage = Math.max(DEFAULT_ATTACK_DAMAGE, this.initialAttackDamage);
-            getEntityAttribute(SharedMonsterAttributes.attackDamage).setBaseValue(attackDamage);
-            getEntityData().setInteger("jrmcSpawnInitiatedCAT", (int)attackDamage);
-        }
-        return attackDamage;
-    }
-
     @SideOnly(Side.CLIENT)
     public String getTexture() {
         return ModVars.MOD_ID + ":textures/entity/Super17.png";

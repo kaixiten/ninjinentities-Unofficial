@@ -50,8 +50,6 @@ public class EntityVegetaMajin extends EntityDBCNinjin {
                             } else {
                                 ++serverTickx;
                             }
-                        } else {
-                            this.setDead();
                         }
                     }
                 }

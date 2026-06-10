@@ -5,10 +5,10 @@ import JinRyuu.JRMCore.entity.EntityCusPar;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
-@SideOnly(Side.CLIENT)
 public class EntityAura extends Entity {
     public final int number_of_lightVerts = 10;
 
@@ -44,11 +44,11 @@ public class EntityAura extends Entity {
 
     private int colorl3;
 
-    private final float state;
+    private float state;
 
-    private final float state2;
+    private float state2;
 
-    private final int crel;
+    private int crel;
 
     private float yaw;
 
@@ -119,6 +119,16 @@ public class EntityAura extends Entity {
         bolROTATION = false;
         bolLighting = false;
         bolLighting2 = false;
+        initLightVerts();
+    }
+
+    private void initLightVerts() {
+        rm = rand.nextInt(10);
+        for (int i = 0; i < 10; i++) {
+            lightVert[i] = rand.nextLong();
+        }
+        lightVert2 = rand.nextLong();
+        lightLivingTime = rand.nextInt(4);
     }
 
     public EntityAura(World par1World, Entity dbcCharger, int c, float s, float s2, int cr, boolean b, float a) {
@@ -132,56 +142,22 @@ public class EntityAura extends Entity {
     }
 
     public EntityAura(World par1World, Entity dbcCharger, int c, float s, float s2, int cr) {
-        super(par1World);
-        color = 16777215;
-        colorl2 = 16777215;
-        colorl3 = -1;
-        Lightcolor = 16777215;
-        Lightcolor2 = 16777215;
-        bolLighting = false;
-        bolLighting2 = false;
-        yaw = 0.0F;
-        pitch = 0.0F;
-        alpha = 0.1F;
-        tex = "aura";
-        texl2 = "";
-        texl3 = "";
-        speed = 20;
-        inner = true;
-        rendpass = 1;
-        bol = false;
-        bol2 = false;
-        bol3 = false;
-        bol4 = false;
-        bol4a = false;
-        bol6 = -1;
-        bol7 = false;
-        bolGODX = false;
-        bolGODPARTC = false;
-        bolROTATION = false;
+        this(par1World);
         mot = dbcCharger;
         color = c;
         state = s;
         state2 = s2;
         crel = cr;
-        rm = rand.nextInt(10);
-        int i = 0;
-        getClass();
-        while (i < 10) {
-            lightVert[i] = rand.nextLong();
-            i++;
-        }
-        lightVert2 = rand.nextLong();
-        lightLivingTime = rand.nextInt(4);
         Entity entityPlayer = mot;
         if (entityPlayer != null) {
             if (rot) {
                 yaw = entityPlayer.rotationYaw;
                 pitch = entityPlayer.rotationPitch;
             }
-            setPositionAndRotation(entityPlayer.posX, entityPlayer.posY + ((entityPlayer instanceof net.minecraft.client.entity.EntityPlayerSP) ? -1.6F : 0.0F), entityPlayer.posZ, entityPlayer.rotationYaw, entityPlayer.rotationPitch);
+            setPositionAndRotation(entityPlayer.posX, entityPlayer.posY + (((worldObj.isRemote && entityPlayer instanceof EntityPlayer)) ? -1.6F : 0.0F), entityPlayer.posZ, entityPlayer.rotationYaw, entityPlayer.rotationPitch);
         }
     }
+
     @SideOnly(Side.CLIENT)
     @Override
     public boolean shouldRenderInPass(int pass) {
@@ -217,7 +193,7 @@ public class EntityAura extends Entity {
         return state2;
     }
 
-    public float getCRel() {
+    public int getCRel() {
         return crel;
     }
 
@@ -414,12 +390,10 @@ public class EntityAura extends Entity {
     }
 
     public void onUpdate() {
-        boolean aura_type = JGConfigClientSettings.CLIENT_DA13;
-        boolean aura_type2 = JGConfigClientSettings.CLIENT_DA20;
         Entity entityPlayer = mot;
         if (entityPlayer != null) {
             int sneak = entityPlayer.isSneaking() ? 0 : 1;
-            if (JGConfigClientSettings.CLIENT_GR0)
+            if (worldObj.isRemote && JGConfigClientSettings.CLIENT_GR0)
                 for (int k = 0; k < JGConfigClientSettings.get_da1(); k++) {
                     if (bolGODPARTC)
                         if (!bol4) {
@@ -462,7 +436,7 @@ public class EntityAura extends Entity {
                 yaw = entityPlayer.rotationYaw;
                 pitch = entityPlayer.rotationPitch;
             }
-            setPositionAndRotation(entityPlayer.posX, entityPlayer.posY + ((entityPlayer instanceof net.minecraft.client.entity.EntityPlayerSP) ? -1.6F : 0.0F), entityPlayer.posZ, entityPlayer.rotationYaw, entityPlayer.rotationPitch);
+            setPositionAndRotation(entityPlayer.posX, entityPlayer.posY + (((worldObj.isRemote && entityPlayer instanceof EntityPlayer)) ? -1.6F : 0.0F), entityPlayer.posZ, entityPlayer.rotationYaw, entityPlayer.rotationPitch);
             if (getAge() < getLightLivingTime() && ((getState() > 4.0F && getState() < 7.0F) || getBolLighting() || getBolLighting2()) &&
                 getAge() == 2)
                 entityPlayer.playSound("jinryuudragonbc:1610.spark", 0.0375F, 0.85F + lightLivingTime * 0.05F);
@@ -474,14 +448,78 @@ public class EntityAura extends Entity {
     }
 
     public boolean getCanSpawnHere() {
-        return !worldObj.checkNoEntityCollision(boundingBox);
+        return worldObj.checkNoEntityCollision(boundingBox);
     }
 
     public void onLivingUpdate() {}
 
-    protected void readEntityFromNBT(NBTTagCompound var1) {}
+    protected void readEntityFromNBT(NBTTagCompound nbt) {
+        color = nbt.getInteger("color");
+        colorl2 = nbt.getInteger("colorl2");
+        colorl3 = nbt.getInteger("colorl3");
+        Lightcolor = nbt.getInteger("Lightcolor");
+        Lightcolor2 = nbt.getInteger("Lightcolor2");
+        state = nbt.getFloat("state");
+        state2 = nbt.getFloat("state2");
+        crel = nbt.getInteger("crel");
+        alpha = nbt.getFloat("alpha");
+        speed = nbt.getInteger("speed");
+        inner = nbt.getBoolean("inner");
+        rendpass = nbt.getInteger("rendpass");
+        rot = nbt.getBoolean("rot");
+        bol = nbt.getBoolean("bol");
+        bol2 = nbt.getBoolean("bol2");
+        bol3 = nbt.getBoolean("bol3");
+        bol4 = nbt.getBoolean("bol4");
+        bol4a = nbt.getBoolean("bol4a");
+        bol6 = nbt.getByte("bol6");
+        bol7 = nbt.getBoolean("bol7");
+        bolGODX = nbt.getBoolean("bolGODX");
+        bolGODPARTC = nbt.getBoolean("bolGODPARTC");
+        bolROTATION = nbt.getBoolean("bolROTATION");
+        bolLighting = nbt.getBoolean("bolLighting");
+        bolLighting2 = nbt.getBoolean("bolLighting2");
+        tex = nbt.getString("tex");
+        texl2 = nbt.getString("texl2");
+        texl3 = nbt.getString("texl3");
+        if (nbt.hasKey("motId")) {
+            mot = worldObj.getEntityByID(nbt.getInteger("motId"));
+        }
+    }
 
-    protected void writeEntityToNBT(NBTTagCompound var1) {}
+    protected void writeEntityToNBT(NBTTagCompound nbt) {
+        nbt.setInteger("color", color);
+        nbt.setInteger("colorl2", colorl2);
+        nbt.setInteger("colorl3", colorl3);
+        nbt.setInteger("Lightcolor", Lightcolor);
+        nbt.setInteger("Lightcolor2", Lightcolor2);
+        nbt.setFloat("state", state);
+        nbt.setFloat("state2", state2);
+        nbt.setInteger("crel", crel);
+        nbt.setFloat("alpha", alpha);
+        nbt.setInteger("speed", speed);
+        nbt.setBoolean("inner", inner);
+        nbt.setInteger("rendpass", rendpass);
+        nbt.setBoolean("rot", rot);
+        nbt.setBoolean("bol", bol);
+        nbt.setBoolean("bol2", bol2);
+        nbt.setBoolean("bol3", bol3);
+        nbt.setBoolean("bol4", bol4);
+        nbt.setBoolean("bol4a", bol4a);
+        nbt.setByte("bol6", bol6);
+        nbt.setBoolean("bol7", bol7);
+        nbt.setBoolean("bolGODX", bolGODX);
+        nbt.setBoolean("bolGODPARTC", bolGODPARTC);
+        nbt.setBoolean("bolROTATION", bolROTATION);
+        nbt.setBoolean("bolLighting", bolLighting);
+        nbt.setBoolean("bolLighting2", bolLighting2);
+        nbt.setString("tex", tex);
+        nbt.setString("texl2", texl2);
+        nbt.setString("texl3", texl3);
+        if (mot != null) {
+            nbt.setInteger("motId", mot.getEntityId());
+        }
+    }
 
     protected void entityInit() {}
 }

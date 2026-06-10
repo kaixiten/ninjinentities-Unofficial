@@ -50,8 +50,6 @@ public class EntityGTvegetaSsj2 extends EntityDBCNinjin {
                             } else {
                                 ++serverTickx;
                             }
-                        } else {
-                            this.setDead();
                         }
                     }
                 }

@@ -50,8 +50,6 @@ public class EntityCell4Ninjin extends EntityDBCNinjin {
                             } else {
                                 ++serverTickx;
                             }
-                        } else {
-                            this.setDead();
                         }
                     }
                 }

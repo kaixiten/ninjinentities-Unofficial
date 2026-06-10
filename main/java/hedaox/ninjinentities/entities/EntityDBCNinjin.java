@@ -16,6 +16,8 @@ import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.EntityAIHurtByTarget;
+import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
@@ -34,7 +36,8 @@ public class EntityDBCNinjin extends EntityDBCNeut {
 
     private EntityPlayer spwner = null;
     private int noSpwnr = DBCConfig.mdat;
-    public int angerLevel = 0;
+    // angerLevel 继承自 EntityDBC (public)，不可在此遮蔽，否则父类 EntityDBCNeut.becomeAngryAt() 
+    // 设置的是父类字段而 updateEntityActionState() 读取的是子类遮蔽字段，导致攻击块永不执行
     protected int aggroCooldown = 0;
     public int prevAttackCounter = 0;
     public int attackCounter = 0;
@@ -93,6 +96,10 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         NEUTRAL, AGGRESSIVE, PACIFIC
     }
 
+    public String getTexture() {
+        return null; // 子类重写返回实际纹理路径
+    }
+
     public EntityDBCNinjin(World par1World) {
         super(par1World);
     }
@@ -106,8 +113,12 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         canTeleport = _canTeleport;
         attacksType = _attacksType;
         attacksColor = _attacksColors;
-        if (mindState == MindState.AGGRESSIVE)
+        if (mindState == MindState.AGGRESSIVE) {
             angerLevel = 400;
+            // 原版 AI 索敌任务：被攻击时反击 + 主动搜索附近玩家
+            this.targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
+            this.targetTasks.addTask(2, new EntityAINearestAttackableTarget(this, EntityPlayer.class, 0, true));
+        }
         // 初始化攻击类型/颜色
         if (attacksType.length > 0) this.data1 = attacksType[0];
         if (attacksColor.length > 0) this.data2 = attacksColor[0];
@@ -159,7 +170,7 @@ public class EntityDBCNinjin extends EntityDBCNeut {
     protected void updateEntityActionState() {
         if (mindState == MindState.PACIFIC) {
             angerLevel = 0;
-        } else if (angerLevel >= 400) {
+        } else if (mindState == MindState.AGGRESSIVE) {
             becomeAngryAtAllPlayer();
         }
         if (this.angerLevel > 0) {
@@ -305,10 +316,15 @@ public class EntityDBCNinjin extends EntityDBCNeut {
             for (int i = 0; i < listCloseEntities.size(); i++) {
                 Entity entity = (Entity) listCloseEntities.get(i);
                 if ((entity instanceof EntityDBCNinjin entityTrain)) {
-                    entityTrain.becomeAngryAt(entitySource);
+                    // 仅向 AGGRESSIVE 类型 NPC 传播仇恨，避免波及 NEUTRAL/PACIFIC
+                    if (entityTrain.mindState == MindState.AGGRESSIVE) {
+                        entityTrain.becomeAngryAt(entitySource);
+                    }
                 }
             }
-            becomeAngryAt(entitySource);
+            if (this.mindState == MindState.AGGRESSIVE) {
+                becomeAngryAt(entitySource);
+            }
         }
 
         if (entitySource instanceof EntityPlayer) {
@@ -412,13 +428,36 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         this.data2 = par1NBTTagCompound.getByte("Data2");
     }
 
-    protected Entity findPlayerToAttack() {
-        return this.angerLevel == 0 ? null : super.findPlayerToAttack();
-    }
-
     @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
+        // 保存附近非AGGRESSIVE NPC的仇恨状态
+        // 父类 EntityDBCNeut.attackEntityFrom 会无差别激怒所有附近的 EntityDBCNeut,
+        // 必须在调用 super 前后保存/恢复 NEUTRAL 和 PACIFIC NPC 的状态
+        java.util.Map<EntityDBCNinjin, SavedAngerState> savedStates = null;
+        if (source.getEntity() instanceof EntityPlayer) {
+            List<EntityDBCNinjin> nearby = this.worldObj.getEntitiesWithinAABB(
+                EntityDBCNinjin.class, this.boundingBox.expand(32.0D, 32.0D, 32.0D));
+            if (!nearby.isEmpty()) {
+                savedStates = new java.util.HashMap<EntityDBCNinjin, SavedAngerState>();
+                for (EntityDBCNinjin n : nearby) {
+                    if (n != this && n.mindState != MindState.AGGRESSIVE) {
+                        savedStates.put(n, new SavedAngerState(n.angerLevel, n.entityToAttack));
+                    }
+                }
+            }
+        }
+
         boolean result = super.attackEntityFrom(source, amount);
+
+        // 恢复非AGGRESSIVE NPC的状态 — 父类已错误地激怒了它们
+        if (savedStates != null) {
+            for (java.util.Map.Entry<EntityDBCNinjin, SavedAngerState> entry : savedStates.entrySet()) {
+                EntityDBCNinjin n = entry.getKey();
+                SavedAngerState s = entry.getValue();
+                n.angerLevel = s.angerLevel;
+                n.entityToAttack = s.entityToAttack;
+            }
+        }
 
         if (source.getEntity() instanceof EntityPlayer attacker) {
 
@@ -499,46 +538,47 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         }
 
         // ====== 玩家仇恨 & 瞬移逻辑 ======
-        List<EntityPlayer> players = this.worldObj.getEntitiesWithinAABB(EntityPlayer.class,
-            this.boundingBox.expand(16.0D, 16.0D, 16.0D));
+        // AGGRESSIVE 类型始终追踪；NEUTRAL 仅在被激怒后追踪
+        if (this.angerLevel > 0 || this.mindState == MindState.AGGRESSIVE) {
+            List<EntityPlayer> players = this.worldObj.getEntitiesWithinAABB(EntityPlayer.class,
+                this.boundingBox.expand(64.0D, 64.0D, 64.0D));
 
-        if (!players.isEmpty()) {
-            for (EntityPlayer player : players) {
-                // 跳过创造模式玩家的仇恨和攻击
-                if (player.capabilities.isCreativeMode) continue;
-                becomeAngryAt(player);
+            if (!players.isEmpty()) {
+                for (EntityPlayer player : players) {
+                    // 跳过创造模式玩家
+                    if (player.capabilities.isCreativeMode) continue;
 
-                double distSq = this.getDistanceSqToEntity(player);
+                    double distSq = this.getDistanceSqToEntity(player);
 
-                int minInterval = 800;
-                int maxInterval = 2000;
+                    int minInterval = 800;
+                    int maxInterval = 2000;
 
-                // 距离越远瞬移越快，越近越慢
-                if (distSq > 256) { // 超过16格
-                    minInterval = 40;
-                    maxInterval = 80;
-                } else if (distSq < 64) { // 小于8格
-                    minInterval = 120;
-                    maxInterval = 240;
-                } else {
-                    minInterval = 80;
-                    maxInterval = 200;
-                }
+                    // 距离越远瞬移越快，越近越慢
+                    if (distSq > 256) { // 超过16格
+                        minInterval = 40;
+                        maxInterval = 80;
+                    } else if (distSq < 64) { // 小于8格
+                        minInterval = 120;
+                        maxInterval = 240;
+                    } else {
+                        minInterval = 80;
+                        maxInterval = 200;
+                    }
 
-                if (this.wait >= this.nextTeleportTick) {
-                    this.wait = 0;
-                    this.nextTeleportTick = minInterval + this.rand.nextInt(maxInterval - minInterval);
+                    if (this.wait >= this.nextTeleportTick) {
+                        this.wait = 0;
+                        this.nextTeleportTick = minInterval + this.rand.nextInt(maxInterval - minInterval);
 
-                    if (!this.worldObj.isRemote && canTeleport && distSq > 64) { // 只有在距离较远时才瞬移
-                        this.setAttackTarget(player); // 设置目标
-                        teleportToTarget();           // 瞬移到目标位置
-                        outOfRangeHits = 0; // 重置远程攻击计数
-                    } else if (distSq <= 64) { // 距离较近时使用地面追踪
-                        if (!this.worldObj.isRemote && !isFlying) {
+                        if (!this.worldObj.isRemote && canTeleport && distSq > 64) { // 只有距离较远时才瞬移
                             this.setAttackTarget(player);
-                            // 使用地面追踪AI
-                            if (distSq > 2.5 * 2.5) { // 如果距离大于攻击范围，尝试移动
-                                this.getNavigator().tryMoveToEntityLiving(player, 1.0D);
+                            teleportToTarget();
+                            outOfRangeHits = 0;
+                        } else if (distSq <= 64) { // 距离较近时使用地面追踪
+                            if (!this.worldObj.isRemote && !isFlying) {
+                                this.setAttackTarget(player);
+                                if (distSq > 2.5 * 2.5) {
+                                    this.getNavigator().tryMoveToEntityLiving(player, 1.0D);
+                                }
                             }
                         }
                     }
@@ -547,30 +587,33 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         }
 
         // ====== 优化: 飞行 vs 走路 切换逻辑 ======
-        if (currentTarget == null) {
-            currentTarget = this.getAttackTarget(); // 重新获取
-        }
-
-        // 根据高度判断是否在飞行
-        if (currentTarget != null) {
-            double groundY = this.worldObj.getTopSolidOrLiquidBlock((int) this.posX, (int) this.posZ);
-            double heightOffGround = this.posY - groundY;
-            isFlying = heightOffGround > Math.ceil(this.height);
-        }
-        boolean shouldFly = shouldEntityFly(currentTarget);
-
-        // 根据shouldFly状态决定使用哪种AI
-        if (shouldFly) {
-            if (ModConfig.useNewFlightAI) {
-                // 新飞行逻辑
-                handleTargetTracking(4.0D, 1.6D);
-            } else {
-                // 旧飞行逻辑
-                handleOldFlight();
+        // AGGRESSIVE 始终追踪；NEUTRAL 仅在被激怒后追踪
+        if (this.angerLevel > 0 || this.mindState == MindState.AGGRESSIVE) {
+            if (currentTarget == null) {
+                currentTarget = this.getAttackTarget(); // 重新获取
             }
-        } else {
-            // 地面行走追踪逻辑
-            handleGroundTracking();
+
+            // 根据高度判断是否在飞行
+            if (currentTarget != null) {
+                double groundY = this.worldObj.getTopSolidOrLiquidBlock((int) this.posX, (int) this.posZ);
+                double heightOffGround = this.posY - groundY;
+                isFlying = heightOffGround > Math.ceil(this.height);
+            }
+            boolean shouldFly = shouldEntityFly(currentTarget);
+
+            // 根据shouldFly状态决定使用哪种AI
+            if (shouldFly) {
+                if (ModConfig.useNewFlightAI) {
+                    // 新飞行逻辑
+                    handleTargetTracking(4.0D, 1.6D);
+                } else {
+                    // 旧飞行逻辑
+                    handleOldFlight();
+                }
+            } else {
+                // 地面行走追踪逻辑
+                handleGroundTracking();
+            }
         }
 
         // ====== 其他常规更新 ======
@@ -917,7 +960,7 @@ public class EntityDBCNinjin extends EntityDBCNeut {
     // 朝目标移动
     private void moveTowardTarget(double dx, double dz, double dist) {
         // ======= 动态速度计算：距离越远速度越快 =======
-        double baseSpeed = 0.2D; // 基础速度
+        double baseSpeed = 0.35D; // 基础速度
         double distanceFactor = Math.min(1.0D, dist * 0.02D); // 距离系数
         double totalSpeed = baseSpeed + distanceFactor; // 总速度
 
@@ -1052,20 +1095,29 @@ public class EntityDBCNinjin extends EntityDBCNeut {
             }
         }
 
-        if (target != null && this.canEntityBeSeen(target)) {
+        if (target != null) {
             double dx = target.posX - this.posX;
             double dy = target.posY - this.posY;
             double dz = target.posZ - this.posZ;
             double distanceSq = dx * dx + dy * dy + dz * dz;
             double distance = Math.sqrt(distanceSq);
-            if (distance < 3.0D) return;
-            // ======= 动态速度计算：距离越远速度越快 =======
-            double baseSpeed = 0.33D; // 基础速度
-            double distanceFactor = Math.min(1.0D, distance * 0.02D); // 距离系数
-            double totalSpeed = baseSpeed + distanceFactor; // 总速度
 
-            // ======= 加速系数 =======
-            double accel = 0.12D + Math.min(0.6D, distance * 0.015D);
+            // 已在吸附距离内：渐进刹车，防止 overshoot 振荡
+            if (distance < snapThreshold) {
+                this.motionX *= 0.7D;
+                this.motionY *= 0.7D;
+                this.motionZ *= 0.7D;
+                this.fallDistance = 0.0F;
+                return;
+            }
+
+            // 接近目标时加速度递减，远距离时全速
+            double approachFactor = Math.min(1.0D, (distance - snapThreshold) / (chaseThreshold - snapThreshold));
+            double baseSpeed = 0.45D;
+            double distanceFactor = Math.min(1.0D, distance * 0.02D);
+            double totalSpeed = (baseSpeed + distanceFactor) * approachFactor;
+
+            double accel = (0.12D + Math.min(0.6D, distance * 0.015D)) * approachFactor;
             double maxSpeed = totalSpeed * 2.0D;
 
             // ======= 三维单位向量 =======
@@ -1091,12 +1143,18 @@ public class EntityDBCNinjin extends EntityDBCNeut {
 
     private void handleOldFlight() {
         EntityLivingBase target = this.getAttackTarget();
-        if (target != null && this.canEntityBeSeen(target)) {
+        if (target != null) {
             if (target.posY - 4.0D > this.posY) {
                 this.motionY += 0.1D;
-            } else if (target.posY - 1.6D >= this.posY) {
-                this.posY = target.posY - 1.6D;
-                this.motionY = 0.0D;
+            } else {
+                // 平滑逼近目标高度，避免瞬移吸附导致振荡
+                double desiredY = target.posY - 1.6D;
+                double dy = desiredY - this.posY;
+                this.motionY += dy * 0.1D;
+                // 已非常接近：阻尼减速
+                if (Math.abs(dy) < 0.1D) {
+                    this.motionY *= 0.8D;
+                }
                 this.fallDistance = 0.0F;
             }
         }
@@ -1177,5 +1235,15 @@ public class EntityDBCNinjin extends EntityDBCNeut {
             addHate(target, 5); // 每次攻击锁定更牢固
         }
         return result;
+    }
+
+    // 用于 attackEntityFrom 中保存/恢复非 AGGRESSIVE NPC 的仇恨状态
+    private static class SavedAngerState {
+        final int angerLevel;
+        final Entity entityToAttack;
+        SavedAngerState(int angerLevel, Entity entityToAttack) {
+            this.angerLevel = angerLevel;
+            this.entityToAttack = entityToAttack;
+        }
     }
 }
