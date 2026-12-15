@@ -81,6 +81,8 @@ public class ModConfig {
     public static String combatForcedProfile;      // 强制战斗性格（AUTO = 按攻击谱系自动判定）
 
     // ==================== 心态系统（属性压制 → 小瞧玩家）====================
+    public static boolean combatDebugLog;            // Print [ninjin-mentality] tuning lines (off by default)
+    public static String combatPreset;              // CUSTOM = keep individual settings; EASY/NORMAL/HARD = preset overrides
     public static boolean combatMentalityEnabled;   // 心态系统开关
     public static int combatMentalityRecheckTicks;  // 心态重估间隔（tick）
     public static double combatNpcPowerBias;        // NPC 实力评估偏置（>1 = 更容易小瞧玩家，调参用）
@@ -745,5 +747,46 @@ public class ModConfig {
                 + "  true = NPC 自己把挡路的那一层（3x3）拆掉，并打出气功动作假装是气功打碎的"
         );
         combatBreakBlockMine = breakMineProp.getBoolean(false);
+
+        Property debugLogProp = cfg.get(
+            "ninjinentities-unofficial",
+            "Combat: debug log",
+            false,
+            "打印 [ninjin-mentality] 调参日志（默认关闭，避免每个 NPC 刷屏）。\n"
+                + "需要反复调 Combat: npc power bias 时临时开成 true。"
+        );
+        combatDebugLog = debugLogProp.getBoolean(false);
+
+        // Difficulty presets are opt-in. CUSTOM (default) keeps every value above untouched.
+        Property presetProp = cfg.get(
+            "ninjinentities-unofficial",
+            "Combat: difficulty preset (CUSTOM/EASY/NORMAL/HARD)",
+            "CUSTOM",
+            "可选的战斗难度预设（默认 CUSTOM = 使用上面的逐项配置，不改动已有配置）。\n"
+                + "EASY   : 更长的蓄力预告(24t)、更少的连发(2~4)、更小的小气功伤害（除数 4.5）\n"
+                + "NORMAL : 14t 蓄力、4~7 连发、除数 3.0（与默认值一致）\n"
+                + "HARD   : 8t 蓄力、5~9 连发、更疼的小气功（除数 2.2）\n"
+                + "注意：非 CUSTOM 预设会覆盖上面的蓄力/连发/伤害逐项值。"
+        );
+        combatPreset = presetProp.getString().trim().toUpperCase();
+        if (!combatPreset.equals("EASY") && !combatPreset.equals("NORMAL") && !combatPreset.equals("HARD")) {
+            combatPreset = "CUSTOM";
+        }
+        if ("EASY".equals(combatPreset)) {
+            combatChargeTicks = 24;
+            combatBarrageMin = 2;
+            combatBarrageMax = 4;
+            combatSmallKiDamageDivisor = 4.5D;
+        } else if ("NORMAL".equals(combatPreset)) {
+            combatChargeTicks = 14;
+            combatBarrageMin = 4;
+            combatBarrageMax = 7;
+            combatSmallKiDamageDivisor = 3.0D;
+        } else if ("HARD".equals(combatPreset)) {
+            combatChargeTicks = 8;
+            combatBarrageMin = 5;
+            combatBarrageMax = 9;
+            combatSmallKiDamageDivisor = 2.2D;
+        }
     }
 }

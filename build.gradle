@@ -3,7 +3,13 @@ plugins {
     id("com.gtnewhorizons.gtnhconvention")
 }
 
-version = "1.4.6.1"
+// Gradle test worker mangles non-ASCII workspace paths on Windows. Set an ASCII
+// build directory for local verification: ./gradlew test -PninjinBuildDir=D:/ninjin-build
+if (hasProperty("ninjinBuildDir")) {
+    layout.buildDirectory.set(file(property("ninjinBuildDir")))
+}
+
+version = "1.4.6.2"
 
 base {
     archivesName = "ninjinentities-unofficial"

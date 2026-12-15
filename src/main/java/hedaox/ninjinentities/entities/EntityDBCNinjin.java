@@ -79,6 +79,11 @@ public class EntityDBCNinjin extends EntityDBCNeut {
     private int nextTeleportTick = 100;
     private int teleportCooldown = 160;
     private Map<EntityLivingBase, Integer> hateMap = new HashMap<>();
+    /** Required hate lead before switching away from a live current target. */
+    private static final int HATE_SWITCH_HYSTERESIS = 10;
+    /** Nearby-player scan cache (64-block AABB is expensive and only needs tick-level freshness). */
+    private List<EntityPlayer> nearbyPlayersCache = null;
+    private int nearbyPlayersScanTick = -100;
 
     // 地面行走追踪相关变量
     private boolean isFlying = false;
@@ -171,7 +176,7 @@ public class EntityDBCNinjin extends EntityDBCNeut {
     /** 台词扫描上限：语言文件里 message.ninjin.taunt.*.N 最多扫到第几句 */
     private static final int TAUNT_MAX_SCAN = 24;
     /** 心态日志计数（前几次 + 每次变化才打印，避免刷日志） */
-    private static int mentalityLogs = 0;
+    private int mentalityLogs = 0;
 
     // 肢体动画相关
     public float limbSwingAmount;
@@ -316,26 +321,37 @@ public class EntityDBCNinjin extends EntityDBCNeut {
 
             this.prevAttackCounter = this.attackCounter;
             EntityLivingBase attackTarget = this.getAttackTarget();
-            if ((attackTarget != null) && (attackTarget.isDead)) {
+            if (attackTarget != null && (attackTarget.isDead || !attackTarget.isEntityAlive())) {
                 this.setAttackTarget(null);
                 this.dataWatcher.updateObject(23, 0);
+                attackTarget = null;
                 super.updateEntityActionState();
             }
             if ((attackTarget == null) || (this.aggroCooldown-- <= 0)) {
-                EntityPlayer closestPlayer = this.worldObj.getClosestVulnerablePlayerToEntity(this, 100.0D);
-                // 检查创造模式 - 但仍然允许作为生成者
-                if (closestPlayer != null) {
-                    super.updateEntityActionState();
-                    if (closestPlayer.capabilities.isCreativeMode) {
-                        // 如果是创造模式，但没有攻击目标，仍然设置为生成者
-                        if (this.spwner == null) {
-                            this.spwner = closestPlayer;
+                // Sticky target: do not replace a live, non-creative current target
+                // with the closest player every 20 ticks. Target changes now come
+                // from hate/hysteresis or when the target is dead/out of range.
+                boolean keepSticky = attackTarget != null && attackTarget.isEntityAlive()
+                    && !(attackTarget instanceof EntityPlayer && ((EntityPlayer) attackTarget).capabilities.isCreativeMode)
+                    && this.getDistanceSqToEntity(attackTarget) <= 10000.0D;
+                if (keepSticky) {
+                    this.aggroCooldown = 20;
+                } else {
+                    EntityPlayer closestPlayer = this.worldObj.getClosestVulnerablePlayerToEntity(this, 100.0D);
+                    // 检查创造模式 - 但仍允许作为生成者
+                    if (closestPlayer != null) {
+                        super.updateEntityActionState();
+                        if (closestPlayer.capabilities.isCreativeMode) {
+                            // 如果是创造模式，但没有攻击目标，仍然设置为生成者
+                            if (this.spwner == null) {
+                                this.spwner = closestPlayer;
+                            }
+                        } else {
+                            // 非创造模式玩家优先作为攻击目标
+                            this.setAttackTarget(closestPlayer);
+                            this.dataWatcher.updateObject(23, closestPlayer.getEntityId());
+                            this.aggroCooldown = 20;
                         }
-                    } else {
-                        // 非创造模式玩家优先作为攻击目标
-                        this.setAttackTarget(closestPlayer);
-                        this.dataWatcher.updateObject(23, closestPlayer.getEntityId());
-                        this.aggroCooldown = 20;
                     }
                 }
             }
@@ -679,12 +695,8 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         double hpRatio = npcHp / pMaxHp;
         double evenAtk = ModConfig.combatEvenAttackRatio > 0.1D ? ModConfig.combatEvenAttackRatio : 2.0D;
         double evenHp = ModConfig.combatEvenHealthRatio > 0.1D ? ModConfig.combatEvenHealthRatio : 3.0D;
-        double ratio = Math.sqrt((atkRatio / evenAtk) * (hpRatio / evenHp))
-            * ModConfig.combatNpcPowerBias;
-
-        // 状态修正：玩家残血 / 气空 → 更被小瞧
-        if (hpFrac < 0.30D) ratio *= 1.25D;
-        if (pKi <= 0) ratio *= 1.15D;
+        double ratio = NinjinCombatMath.powerRatio(npcAtk, npcHp, pAtk, pMaxHp,
+            hpFrac, pKi, evenAtk, evenHp, ModConfig.combatNpcPowerBias);
 
         Mentality m;
         String forced = ModConfig.combatForcedMentality;
@@ -692,10 +704,10 @@ public class EntityDBCNinjin extends EntityDBCNeut {
             try {
                 m = Mentality.valueOf(forced);
             } catch (IllegalArgumentException e) {
-                m = mentalityFromRatio(ratio);
+                m = NinjinCombatMath.mentalityFromRatio(ratio);
             }
         } else {
-            m = mentalityFromRatio(ratio);
+            m = NinjinCombatMath.mentalityFromRatio(ratio);
         }
 
         // ===== 自大 → 烦躁 → 认真 的状态推进 =====
@@ -747,7 +759,7 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         this.mentality = m;
 
         // 日志：心态变化或前几次评估（方便按实际手感调 npc power bias）
-        if (changed || mentalityLogs < 6) {
+        if (ModConfig.combatDebugLog && (changed || this.mentalityLogs < 6)) {
             mentalityLogs++;
             System.out.println("[ninjin-mentality] " + this.getCommandSenderName()
                 + " mentality=" + m
@@ -770,11 +782,7 @@ public class EntityDBCNinjin extends EntityDBCNeut {
      * 2.0 ≈ 两轴各再翻一倍（攻击 ~4 倍 + 血量 ~6 倍）→ 小瞧。
      */
     private Mentality mentalityFromRatio(double ratio) {
-        if (ratio >= 2.0D) return Mentality.CONTEMPT;      // 属性压制 → 小瞧玩家
-        if (ratio >= 1.2D) return Mentality.CONFIDENT;     // 占优
-        if (ratio >= 0.7D) return Mentality.SERIOUS;       // 势均力敌
-        if (ratio >= 0.35D) return Mentality.DESPERATE;
-        return Mentality.FEARFUL;
+        return NinjinCombatMath.mentalityFromRatio(ratio);
     }
 
     /** NPC 攻击力：优先用 DBC 生成时写入的值（任务系统给的），否则用当前属性 */
@@ -881,48 +889,22 @@ public class EntityDBCNinjin extends EntityDBCNeut {
 
     /** 心态对环绕距离的影响：恐惧 = 拉远，苦战 = 贴近，小瞧 = 稍微拉远逗你 */
     private double mentalityRangeMultiplier() {
-        if (this.arrogance == ArroganceStage.ANNOYED) return 0.85D; // 烦躁：主动压上去
-        switch (this.mentality) {
-            case FEARFUL: return 1.5D;
-            case CONTEMPT: return 1.2D;
-            case DESPERATE: return 0.75D;
-            default: return 1.0D;
-        }
+        return NinjinCombatMath.rangeMultiplier(this.mentality, this.arrogance);
     }
 
     /** 心态对一轮齐射间隔的影响 */
     private double mentalityVolleyMultiplier() {
-        if (this.arrogance == ArroganceStage.ANNOYED) return 0.85D; // 烦躁：不再放水，加压
-        switch (this.mentality) {
-            case CONTEMPT: return 1.8D;     // 小瞧：慢慢打，放水
-            case CONFIDENT: return 1.2D;
-            case DESPERATE: return 0.7D;    // 苦战：火力全开
-            case FEARFUL: return 1.3D;
-            default: return 1.0D;
-        }
+        return NinjinCombatMath.volleyMultiplier(this.mentality, this.arrogance);
     }
 
     /** 心态对蓄力预告时长的影响 */
     private double mentalityChargeMultiplier() {
-        if (this.arrogance == ArroganceStage.ANNOYED) return 0.9D;  // 烦躁：蓄力变短
-        switch (this.mentality) {
-            case CONTEMPT: return 1.5D;     // 小瞧：慢悠悠蓄力，给你机会
-            case CONFIDENT: return 1.15D;
-            case DESPERATE: return 0.75D;
-            case FEARFUL: return 1.2D;
-            default: return 1.0D;
-        }
+        return NinjinCombatMath.chargeMultiplier(this.mentality, this.arrogance);
     }
 
     /** 心态对连发发数的影响 */
     private int mentalityBarrageBonus() {
-        if (this.arrogance == ArroganceStage.ANNOYED) return 1;     // 烦躁：开始连发压制
-        switch (this.mentality) {
-            case CONTEMPT: return -2;       // 小瞧：懒得连发
-            case DESPERATE: return 2;       // 苦战：一梭子打满
-            case FEARFUL: return -2;
-            default: return 0;
-        }
+        return NinjinCombatMath.barrageBonus(this.mentality, this.arrogance);
     }
 
     /**
@@ -1214,14 +1196,7 @@ public class EntityDBCNinjin extends EntityDBCNeut {
             return true;
         }
         String self = this.entityMatchString();
-        boolean listed = containsToken(list, self);
-        if (listed && containsToken(ModConfig.combatTauntAlwaysAllowed, self)) {
-            return true; // 名字撞车的反派（如 GokuBlack）
-        }
-        if ("WHITELIST".equals(mode)) {
-            return listed;
-        }
-        return !listed; // BLACKLIST：名单里的（正派）不说
+        return NinjinCombatMath.tauntAllowed(mode, list, ModConfig.combatTauntAlwaysAllowed, self);
     }
 
     /** 用于名单匹配的自身标识（类名 + 实体 ID，均小写） */
@@ -1239,16 +1214,7 @@ public class EntityDBCNinjin extends EntityDBCNeut {
 
     /** 逗号分隔名单里是否有片段命中（不分大小写） */
     private static boolean containsToken(String list, String haystack) {
-        if (list == null || list.isEmpty()) {
-            return false;
-        }
-        for (String token : list.split(",")) {
-            String t = token.trim().toLowerCase();
-            if (!t.isEmpty() && haystack.contains(t)) {
-                return true;
-            }
-        }
-        return false;
+        return NinjinCombatMath.containsToken(list, haystack);
     }
 
     /**
@@ -1381,23 +1347,7 @@ public class EntityDBCNinjin extends EntityDBCNeut {
                 // 配置值写错就当 AUTO
             }
         }
-        boolean hasBig = false, hasSmall = false, hasWave = false;
-        if (this.attacksType != null) {
-            for (byte t : this.attacksType) {
-                if (t == 5) hasBig = true;
-                else if (t == 6) hasSmall = true;
-                else if (t == 3 || t == 4) hasWave = true;
-            }
-        }
-        if (hasBig) {
-            this.cachedProfile = CombatProfile.SNIPER;          // 有大波 → 远距离狙击
-        } else if (hasSmall) {
-            this.cachedProfile = CombatProfile.HARASSER;        // 有连发 → 中距离骚扰
-        } else if (hasWave) {
-            this.cachedProfile = CombatProfile.TANK;            // 范围波 → 站桩压制
-        } else {
-            this.cachedProfile = CombatProfile.BRAWLER;         // 只有直弹/圆盘 → 贴脸近战
-        }
+        this.cachedProfile = NinjinCombatMath.profileFromAttacks(this.attacksType);
         return this.cachedProfile;
     }
 
@@ -1441,81 +1391,37 @@ public class EntityDBCNinjin extends EntityDBCNeut {
 
     /** 性格对蓄力时长的影响 */
     private double profileChargeMultiplier() {
-        switch (profile()) {
-            case SNIPER: return 1.15D;   // 大波蓄得久一点，更好读
-            case HARASSER: return 0.85D; // 骚扰型出手快
-            default: return 1.0D;
-        }
+        return NinjinCombatMath.profileChargeMultiplier(profile());
     }
 
     /** 残血阶段对蓄力时长的影响（越残血越短，越难躲） */
     private double phaseChargeMultiplier() {
-        if (!ModConfig.combatPhasesEnabled) {
-            return 1.0D;
-        }
-        switch (this.combatPhase) {
-            case 1: return 0.9D;
-            case 2: return 0.8D;
-            case 3: return 0.65D;
-            default: return 1.0D;
-        }
+        return NinjinCombatMath.phaseChargeMultiplier(this.combatPhase, ModConfig.combatPhasesEnabled);
     }
 
     /** 性格对一轮齐射间隔的影响 */
     private double profileVolleyMultiplier() {
-        switch (profile()) {
-            case SNIPER: return 1.25D;
-            case HARASSER: return 0.7D;
-            case TANK: return 0.95D;
-            default: return 1.1D; // BRAWLER
-        }
+        return NinjinCombatMath.profileVolleyMultiplier(profile());
     }
 
     /** 残血阶段对一轮齐射间隔的影响 */
     private double phaseVolleyMultiplier() {
-        if (!ModConfig.combatPhasesEnabled) {
-            return 1.0D;
-        }
-        switch (this.combatPhase) {
-            case 1: return 0.9D;
-            case 2: return 0.75D;
-            case 3: return 0.6D;
-            default: return 1.0D;
-        }
+        return NinjinCombatMath.phaseVolleyMultiplier(this.combatPhase, ModConfig.combatPhasesEnabled);
     }
 
     /** 性格对连发发数的影响 */
     private int profileBarrageBonus() {
-        switch (profile()) {
-            case HARASSER: return 2;
-            case SNIPER: return -1;
-            case BRAWLER: return -1;
-            default: return 0; // TANK
-        }
+        return NinjinCombatMath.profileBarrageBonus(profile());
     }
 
     /** 残血阶段对连发发数的影响 */
     private int phaseBarrageBonus() {
-        return ModConfig.combatPhasesEnabled ? Math.min(3, this.combatPhase) : 0;
+        return NinjinCombatMath.phaseBarrageBonus(this.combatPhase, ModConfig.combatPhasesEnabled);
     }
 
     /** 近战后撤离的概率倒数（越大越不爱撤：坦克几乎不撤） */
     private int disengageDivisor() {
-        int base;
-        switch (profile()) {
-            case SNIPER: base = 12; break;
-            case HARASSER: base = 20; break;
-            case BRAWLER: base = 40; break;
-            default: base = 80; break; // TANK
-        }
-        // 心态修正：小瞧 = 爱退开逗你；恐惧 = 一直想跑；苦战 = 死缠
-        switch (this.mentality) {
-            case CONTEMPT: base = Math.min(base, 14); break;
-            case FEARFUL: base = 8; break;
-            case DESPERATE: base = Math.max(base, 60); break;
-            default: break;
-        }
-        return Math.max(4, base);
+        return NinjinCombatMath.disengageDivisor(profile(), this.mentality);
     }
 
     /** 客户端：蓄力聚气粒子（朝身体中心收束，越到后面越密） */
@@ -1655,6 +1561,18 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         return result;
     }
 
+    /** Throttle the 64-block player scan to once per 5 ticks, with the result cached per entity. */
+    private List<EntityPlayer> getNearbyPlayersCached() {
+        if (this.worldObj == null) return java.util.Collections.emptyList();
+        if (this.nearbyPlayersCache == null || this.ticksExisted < this.nearbyPlayersScanTick
+            || this.ticksExisted - this.nearbyPlayersScanTick >= 5) {
+            this.nearbyPlayersCache = this.worldObj.getEntitiesWithinAABB(EntityPlayer.class,
+                this.boundingBox.expand(64.0D, 64.0D, 64.0D));
+            this.nearbyPlayersScanTick = this.ticksExisted;
+        }
+        return this.nearbyPlayersCache;
+    }
+
     @SuppressWarnings("rawtypes")
     @Override
     public void onLivingUpdate() {
@@ -1701,8 +1619,7 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         // ====== 玩家仇恨 & 瞬移逻辑 ======
         // AGGRESSIVE 类型始终追踪；NEUTRAL 仅在被激怒后追踪
         if (this.angerLevel > 0 || this.mindState == MindState.AGGRESSIVE) {
-            List<EntityPlayer> players = this.worldObj.getEntitiesWithinAABB(EntityPlayer.class,
-                this.boundingBox.expand(64.0D, 64.0D, 64.0D));
+            List<EntityPlayer> players = this.getNearbyPlayersCached();
 
             if (!players.isEmpty()) {
                 for (EntityPlayer player : players) {
@@ -2812,6 +2729,20 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         );
     }
 
+    /** One-line live combat state for /ninjin debug (server side). */
+    public String getCombatDebugString() {
+        EntityLivingBase target = this.getAttackTarget();
+        double dist = target == null ? -1.0D : Math.sqrt(this.getDistanceSqToEntity(target));
+        String targetName = target == null ? "-" : target.getCommandSenderName();
+        boolean active = this.angerLevel > 0 || this.mindState == MindState.AGGRESSIVE;
+        return String.format(java.util.Locale.ROOT,
+            "%s#%d dist=%.1f target=%s active=%s anger=%d mentality=%s arrogance=%s profile=%s stance=%s phase=%d charge=%d barrage=%d+%d taunts=%s",
+            this.getClass().getSimpleName(), this.getEntityId(), dist, targetName, active,
+            this.angerLevel, this.mentality, this.arrogance, this.profile(), this.stance,
+            this.combatPhase, this.chargeTicks, this.barrageShotsLeft, this.barrageCooldown,
+            this.tauntAllowedCache == null ? "?" : this.tauntAllowedCache);
+    }
+
     public void becomeAngryAtAllPlayer() {
         List<EntityPlayer> players = this.worldObj.getEntitiesWithinAABB(EntityPlayer.class,
             this.boundingBox.expand(100, 100, 100));
@@ -2843,27 +2774,30 @@ public class EntityDBCNinjin extends EntityDBCNeut {
         hateMap.put(entity, hateMap.getOrDefault(entity, 0) + amount);
     }
 
-    // 选择仇恨最高的目标
+    // 选择仇恨最高的目标（带切换迟滞，避免两个玩家仇恨接近时来回抖）
     private void updateTargetFromHate() {
+        EntityLivingBase current = this.getAttackTarget();
         EntityLivingBase highest = null;
         int maxHate = -1;
 
         for (Map.Entry<EntityLivingBase, Integer> entry : hateMap.entrySet()) {
             EntityLivingBase e = entry.getKey();
-            if (e == null || e.isDead || this.getDistanceToEntity(e) > 40) {
-                continue; // 距离太远/死亡的不算
-            }
+            if (e == null || e.isDead) continue;
+            if (this.getDistanceToEntity(e) > 40) continue;
             // 跳过创造模式玩家
-            if (e instanceof EntityPlayer && ((EntityPlayer) e).capabilities.isCreativeMode) {
-                continue;
-            }
+            if (e instanceof EntityPlayer && ((EntityPlayer) e).capabilities.isCreativeMode) continue;
             if (entry.getValue() > maxHate) {
                 maxHate = entry.getValue();
                 highest = e;
             }
         }
-
-        if (highest != null && this.getAttackTarget() != highest) {
+        if (highest == null || highest == current) return;
+        boolean currentValid = current != null && current.isEntityAlive()
+            && !(current instanceof EntityPlayer && ((EntityPlayer) current).capabilities.isCreativeMode)
+            && this.getDistanceToEntity(current) <= 40;
+        int currentHate = current == null ? -1 : hateMap.getOrDefault(current, 0);
+        // Require a meaningful lead before pulling aggro off the current target.
+        if (!currentValid || maxHate >= currentHate + HATE_SWITCH_HYSTERESIS) {
             this.setAttackTarget(highest);
         }
     }

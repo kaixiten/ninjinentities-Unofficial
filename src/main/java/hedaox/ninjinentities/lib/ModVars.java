@@ -11,7 +11,7 @@ public class ModVars {
 	public static final String MOD_name = "ninjinentities-unofficial";
 
 	//Mod version
-	public static final String MOD_version = "1.7.10-1.4.6.1";
+	public static final String MOD_version = "1.7.10-1.4.6.2";
 
 	//Mod code
 	public static final String MOD_ID = "ninjinentities";

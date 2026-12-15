@@ -12,6 +12,7 @@ import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.relauncher.Side;
 import hedaox.ninjinentities.command.CommandSummonNinjin;
+import hedaox.ninjinentities.command.CommandNinjin;
 import hedaox.ninjinentities.config.ModConfig;
 import hedaox.ninjinentities.entities.NinjinEntities;
 import hedaox.ninjinentities.lib.ModVars;
@@ -57,5 +58,6 @@ public class Main
     @EventHandler
     public void serverLoad(FMLServerStartingEvent event) {
         event.registerServerCommand(new CommandSummonNinjin());
+        event.registerServerCommand(new CommandNinjin());
     }
 }
