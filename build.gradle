@@ -1,0 +1,10 @@
+
+plugins {
+    id("com.gtnewhorizons.gtnhconvention")
+}
+
+version = "1.4.6.1"
+
+base {
+    archivesName = "ninjinentities-unofficial"
+}

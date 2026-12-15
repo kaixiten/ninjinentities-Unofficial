@@ -1,0 +1,58 @@
+# 根目录的 LICENSE.txt / README.md 由仓库根目录的同名文件生成，不应提交
+/LICENSE.txt
+/README.md
+
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+gradle-app.setting
+.gradletasknamecache
+
+# 运行目录（开发环境产物：存档、日志、配置、崩溃报告）
+run/
+
+# IDE - IntelliJ IDEA
+# 注意：.idea/ 下部分文件已被仓库跟踪，忽略规则只对未跟踪文件生效
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries/
+.idea/shelf/
+.idea/httpRequests/
+.idea/caches/
+.idea/jarRepositories.xml
+.idea/libraries/
+.idea/modules/
+.idea/*.iml
+*.iml
+*.ipr
+*.iws
+
+# IDE - Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+# IDE - VS Code
+.vscode/
+
+# AI 助手 / 编辑器的本地状态目录
+.codewhale/
+.deepseek/
+
+# 源码根目录下由模板生成的文件
+/src/LICENSE.txt
+/src/README.md
+/src/.gitignore
+
+# 系统与编辑器临时文件
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IntelliJ project/IDE state (do not commit)
+.idea/
